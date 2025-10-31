@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+#MISE description="Test XSpec plugin installation and functionality"
+set -euo pipefail
+
+echo "Testing XSpec mise plugin..."
+
+# Test 1: Link plugin
+echo "→ Linking plugin..."
+mise plugin link --force xspec .
+mise cache clear
+
+# Test 2: List versions  
+echo "→ Checking available versions..."
+if ! mise ls-remote xspec | grep -q "3\."; then
+    echo "❌ Failed to list XSpec versions"
+    exit 1
+fi
+echo "✅ Version listing works"
+
+# Test 3: Install XSpec
+echo "→ Installing XSpec 3.3.2..."
+if ! mise install xspec@3.3.2; then
+    echo "❌ Failed to install XSpec"
+    exit 1
+fi
+echo "✅ XSpec installation completed"
+
+# Test 4: Check environment variables
+echo "→ Checking environment setup..."
+if ! mise exec xspec@3.3.2 -- env | grep -q "XSPEC_HOME"; then
+    echo "❌ XSPEC_HOME not set"
+    exit 1
+fi
+if ! mise exec xspec@3.3.2 -- env | grep -q "SAXON_CP"; then
+    echo "❌ SAXON_CP not set" 
+    exit 1
+fi
+echo "✅ Environment variables set correctly"
+
+# Test 5: Verify XSpec script
+echo "→ Testing XSpec script..."
+if ! mise exec xspec@3.3.2 -- xspec.sh -h >/dev/null 2>&1; then
+    echo "❌ XSpec script not working"
+    exit 1
+fi
+echo "✅ XSpec script executable"
+
+echo "🎉 All tests passed!"
