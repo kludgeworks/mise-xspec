@@ -6,7 +6,6 @@ function PLUGIN:Available(ctx)
     local http = require("http")
     local json = require("json")
 
-    -- Example 1: GitHub Tags API (most common)
     -- XSpec releases are available via GitHub releases API
     local repo_url = "https://api.github.com/repos/xspec/xspec/releases"
 
