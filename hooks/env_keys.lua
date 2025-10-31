@@ -12,16 +12,9 @@ function PLUGIN:EnvKeys(ctx)
     -- local sdkInfo = ctx.sdkInfo[PLUGIN.name]
     -- local version = sdkInfo.version
 
-    -- Construct Saxon JAR path dynamically
+    -- Build Saxon classpath from all JARs in the Saxon ZIP
     local saxon_dir = mainPath .. "/saxon"
-    local saxon_jar = find_saxon_jar(saxon_dir) or (saxon_dir .. "/saxon-he-12.9.jar")
-    local xmlresolver_jar = saxon_dir .. "/xmlresolver-5.2.2.jar"
-    
-    -- Build classpath with both Saxon and XMLResolver (if exists)
-    local classpath = saxon_jar
-    if file_exists(xmlresolver_jar) then
-        classpath = saxon_jar .. ":" .. xmlresolver_jar
-    end
+    local classpath = build_saxon_classpath(saxon_dir)
 
     return {
         {
@@ -44,10 +37,35 @@ function PLUGIN:EnvKeys(ctx)
 
 end
 
--- Helper to find Saxon JAR file
-function find_saxon_jar(saxon_dir)
-    -- Try to find any Saxon HE JAR
-    local handle = io.popen("ls " .. saxon_dir .. "/saxon-he-*.jar 2>/dev/null | head -1")
+-- Helper to build Saxon classpath from all JARs in the Saxon ZIP
+function build_saxon_classpath(saxon_dir)
+    local classpath_parts = {}
+    
+    -- Find all JAR files in the Saxon directory and its subdirectories
+    local handle = io.popen("find '" .. saxon_dir .. "' -name '*.jar' 2>/dev/null | sort")
+    if handle then
+        local line = handle:read("*l")
+        while line do
+            if line ~= "" then
+                table.insert(classpath_parts, line)
+            end
+            line = handle:read("*l")
+        end
+        handle:close()
+    end
+    
+    -- Join all JAR paths with colons
+    if #classpath_parts > 0 then
+        return table.concat(classpath_parts, ":")
+    else
+        -- Fallback if no JARs found - look for the main Saxon JAR
+        return find_saxon_main_jar(saxon_dir) or ""
+    end
+end
+
+-- Helper to find the main Saxon JAR file as fallback
+function find_saxon_main_jar(saxon_dir)
+    local handle = io.popen("find '" .. saxon_dir .. "' -name 'saxon-he-*.jar' 2>/dev/null | head -1")
     if handle then
         local result = handle:read("*l")
         handle:close()
@@ -56,14 +74,4 @@ function find_saxon_jar(saxon_dir)
         end
     end
     return nil
-end
-
--- Helper to check if file exists
-function file_exists(path)
-    local file = io.open(path, "r")
-    if file then
-        file:close()
-        return true
-    end
-    return false
 end

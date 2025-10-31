@@ -21,46 +21,37 @@ function PLUGIN:PostInstall(ctx)
         print("✓ Java found")
     end
 
-    -- Step 2: Download Saxon HE and XMLResolver dependency
+    -- Step 2: Download Saxon HE ZIP from GitHub releases
     local saxon_version = get_saxon_version_for_xspec(version)
     local saxon_dir = path .. "/saxon"
-    local saxon_jar = saxon_dir .. "/saxon-he-" .. saxon_version .. ".jar"
-    local xmlresolver_jar = saxon_dir .. "/xmlresolver-5.2.2.jar"
-
-    print("Downloading Saxon " .. saxon_version .. "...")
+    
+    print("Downloading Saxon " .. saxon_version .. " from GitHub releases...")
     os.execute("mkdir -p " .. saxon_dir)
 
-    -- Download Saxon HE
-    local saxon_url = string.format(
-        "https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/%s/Saxon-HE-%s.jar",
-        saxon_version, saxon_version
-    )
+    -- Download Saxon HE ZIP from GitHub releases (includes all dependencies)
+    local saxon_zip_url = get_saxon_github_url(saxon_version)
+    local saxon_zip_file = saxon_dir .. "/saxon-he-" .. saxon_version .. ".zip"
 
     local download_result = os.execute(string.format(
         "curl -fSL '%s' -o '%s'",
-        saxon_url, saxon_jar
+        saxon_zip_url, saxon_zip_file
     ))
 
     if download_result ~= 0 then
-        error("Failed to download Saxon JAR from " .. saxon_url)
+        error("Failed to download Saxon ZIP from " .. saxon_zip_url)
     end
-    print("✓ Saxon downloaded to " .. saxon_jar)
 
-    -- Download XMLResolver (required for Saxon 12+)
-    if tonumber(saxon_version:match("^(%d+)")) >= 12 then
-        print("Downloading XMLResolver dependency...")
-        local xmlresolver_url = "https://repo1.maven.org/maven2/org/xmlresolver/xmlresolver/5.2.2/xmlresolver-5.2.2.jar"
-        
-        local resolver_result = os.execute(string.format(
-            "curl -fSL '%s' -o '%s'",
-            xmlresolver_url, xmlresolver_jar
-        ))
+    -- Extract Saxon ZIP
+    local extract_result = os.execute(string.format(
+        "cd '%s' && unzip -q '%s' && rm '%s'",
+        saxon_dir, saxon_zip_file, saxon_zip_file
+    ))
 
-        if resolver_result ~= 0 then
-            error("Failed to download XMLResolver JAR")
-        end
-        print("✓ XMLResolver downloaded to " .. xmlresolver_jar)
+    if extract_result ~= 0 then
+        error("Failed to extract Saxon ZIP")
     end
+
+    print("✓ Saxon " .. saxon_version .. " downloaded and extracted with all dependencies")
 
     -- Step 3: Make XSpec scripts executable
     local bin_path = path .. "/bin"
@@ -72,16 +63,19 @@ function PLUGIN:PostInstall(ctx)
 
     -- Step 4: Create Saxon configuration file for XSpec
     local saxon_config = path .. "/saxon-config.properties"
-    local config_content = string.format("saxon.jar.path=%s\n", saxon_jar)
-    local config_file = io.open(saxon_config, "w")
-    if config_file then
-        config_file:write(config_content)
-        config_file:close()
-        print("✓ Saxon configuration created")
+    local saxon_jar_path = find_saxon_jar_in_zip(saxon_dir, saxon_version)
+    if saxon_jar_path then
+        local config_content = string.format("saxon.jar.path=%s\n", saxon_jar_path)
+        local config_file = io.open(saxon_config, "w")
+        if config_file then
+            config_file:write(config_content)
+            config_file:close()
+            print("✓ Saxon configuration created")
+        end
     end
 
     print("\n✅ XSpec " .. version .. " setup complete!")
-    print("Saxon JAR: " .. saxon_jar)
+    print("Saxon " .. saxon_version .. " installed with all dependencies in: " .. saxon_dir)
 end
 
 -- Helper function to determine Saxon version compatibility
@@ -95,4 +89,33 @@ function get_saxon_version_for_xspec(xspec_version)
     else
         return "9.9.1-8"  -- For older XSpec versions
     end
+end
+
+-- Helper function to get Saxon GitHub release URL
+function get_saxon_github_url(saxon_version)
+    -- Convert version format: "12.9" -> "SaxonHE12-9"
+    local major, minor = saxon_version:match("^(%d+)%.(%d+)")
+    if major and minor then
+        local tag = "SaxonHE" .. major .. "-" .. minor
+        return string.format(
+            "https://github.com/Saxonica/Saxon-HE/releases/download/%s/%sJ.zip",
+            tag, tag
+        )
+    else
+        error("Unsupported Saxon version format: " .. saxon_version)
+    end
+end
+
+-- Helper function to find Saxon JAR in extracted ZIP
+function find_saxon_jar_in_zip(saxon_dir, saxon_version)
+    -- Try to find the main Saxon JAR file
+    local handle = io.popen("find '" .. saxon_dir .. "' -name 'saxon-he-*.jar' 2>/dev/null | head -1")
+    if handle then
+        local result = handle:read("*l")
+        handle:close()
+        if result and result ~= "" then
+            return result
+        end
+    end
+    return nil
 end
