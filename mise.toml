@@ -7,7 +7,6 @@ hk = "latest"
 lua = "5.4"
 pkl = "latest"
 stylua = "latest"
-xspec = "3.3.2"
 
 [tasks.format]
 description = "Format Lua scripts"
