@@ -1,256 +1,226 @@
-# mise tool plugin template
+# mise-xspec
 
-This is a GitHub template for building a mise tool plugin using the vfox-style Lua hooks architecture.
+A mise plugin for [XSpec](https://github.com/xspec/xspec) - the unit test and behaviour driven development framework for XSLT, XQuery, and Schematron.
 
-## Using this template
+## Features
 
-### Option 1: Use GitHub's template feature (recommended)
-1. Click "Use this template" button on GitHub
-2. Name your repository (e.g., `mise-mytool`)
-3. Clone your new repository
-4. Follow the setup instructions below
+- 🚀 **Easy installation** - Install any XSpec version with `mise install xspec@3.3.2`
+- 🔄 **Automatic dependency management** - Downloads Saxon HE and XMLResolver dependencies automatically
+- 🌍 **Environment configuration** - Sets up XSPEC_HOME, SAXON_CP, and PATH variables
+- ✅ **Integration testing** - Comprehensive test suite ensures everything works
+- 📦 **Version management** - Lists all available XSpec versions from GitHub releases
 
-### Option 2: Clone and modify
+## Quick Start
+
+### Installation
+
 ```bash
-git clone https://github.com/jdx/mise-tool-plugin-template mise-mytool
-cd mise-mytool
-rm -rf .git
-git init
+# Install the plugin
+mise plugin install xspec https://github.com/kludge-works/mise-xspec.git
+
+# Install XSpec (latest version)
+mise install xspec@latest
+
+# Or install a specific version
+mise install xspec@3.3.2
+
+# Set as global version
+mise use -g xspec@3.3.2
 ```
 
-## Setup Instructions
+### Usage
 
-### 1. Replace placeholders
-
-Search and replace these placeholders throughout the project:
-- `<TOOL>` → your tool name (e.g., `semver`)
-- `<GITHUB_USER>` → your GitHub username or organization
-- `<GITHUB_REPO>` → the upstream tool's GitHub repository name
-
-Files to update:
-- `metadata.lua` - Update name, description, author, updateUrl
-- `hooks/*.lua` - Replace placeholders in all hook files
-- `mise-tasks/test` - Update test version and command
-- `README.md` - Update this file with your tool's information
-
-### 2. Implement the hooks
-
-#### `hooks/available.lua`
-Returns a list of available versions. Examples:
-
-```lua
--- Example 1: GitHub releases API
-local repo_url = "https://api.github.com/repos/owner/repo/releases"
-
--- Example 2: GitHub tags API
-local repo_url = "https://api.github.com/repos/owner/repo/tags"
-
--- Example 3: Custom version listing
--- Parse from a website, API, or other source
-```
-
-#### `hooks/pre_install.lua`
-Returns download information for a specific version:
-
-```lua
--- Example 1: Simple binary download
-local url = "https://github.com/owner/repo/releases/download/v" .. version .. "/tool-linux-amd64"
-
--- Example 2: Archive download
-local url = "https://github.com/owner/repo/releases/download/v" .. version .. "/tool-" .. version .. "-" .. platform .. ".tar.gz"
-
--- Example 3: Raw file from repository
-local url = "https://raw.githubusercontent.com/owner/repo/" .. version .. "/bin/tool"
-```
-
-#### `hooks/post_install.lua`
-Handles post-installation setup:
-
-```lua
--- Example 1: Single binary (chmod and move to bin/)
-os.execute("mkdir -p " .. path .. "/bin")
-os.execute("mv " .. path .. "/tool " .. path .. "/bin/tool")
-os.execute("chmod +x " .. path .. "/bin/tool")
-
--- Example 2: Extract from archive (handled automatically by mise)
--- Usually no action needed if pre_install returns an archive
-
--- Example 3: Multiple binaries
--- Move all executables to bin/ directory
-```
-
-### 3. Configure environment variables
-
-Update `hooks/env_keys.lua` if your tool needs special environment variables:
-
-```lua
--- Basic PATH setup (minimum required)
-return {
-    {
-        key = "PATH",
-        value = mainPath .. "/bin"
-    }
-}
-
--- Advanced example with tool-specific vars
-return {
-    {
-        key = "TOOL_HOME",
-        value = mainPath
-    },
-    {
-        key = "PATH",
-        value = mainPath .. "/bin"
-    },
-    {
-        key = "LD_LIBRARY_PATH",
-        value = mainPath .. "/lib"
-    }
-}
-```
-
-## Development Workflow
-
-### Setting up development environment
-
-1. Install pre-commit hooks (optional but recommended):
 ```bash
-hk install
+# Run XSpec tests
+xspec.sh my-test.xspec
+
+# Get help
+xspec.sh -h
+
+# Test an XQuery module
+xspec.sh -q my-xquery-test.xspec
+
+# Test a Schematron schema  
+xspec.sh -s my-schematron-test.xspec
+
+# Output test coverage report (XSLT only)
+xspec.sh -c my-test.xspec
+
+# Output JUnit report
+xspec.sh -j my-test.xspec
 ```
 
-This sets up automatic linting and formatting on git commits.
+## Environment Variables
+
+This plugin automatically configures the following environment variables:
+
+- `XSPEC_HOME` - Points to the XSpec installation directory
+- `SAXON_CP` - Classpath including Saxon HE and XMLResolver JARs
+- `SAXON_HOME` - Points to the Saxon dependency directory
+- `PATH` - Includes XSpec's bin directory for direct script execution
+
+## Dependencies
+
+### Automatic Dependencies
+- **Saxon HE** - XSLT/XQuery processor (downloaded automatically)
+- **XMLResolver** - XML catalog resolver for Saxon 12+ (downloaded automatically)
+
+### Manual Dependencies
+- **Java** - Required to run Saxon. Install with `mise use java@latest` if not present
+
+## Example XSpec Test
+
+Create a simple XSLT stylesheet (`greeting.xsl`):
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<xsl:stylesheet version="2.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+    <xsl:template match="greeting">
+        <result><xsl:value-of select="."/></result>
+    </xsl:template>
+</xsl:stylesheet>
+```
+
+Create an XSpec test (`greeting-test.xspec`):
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<x:description xmlns:x="http://www.jenitennison.com/xslt/xspec"
+               stylesheet="greeting.xsl">
+    <x:scenario label="When processing a greeting">
+        <x:context>
+            <greeting>Hello World</greeting>
+        </x:context>
+        <x:expect label="it should return the greeting in result element">
+            <result>Hello World</result>
+        </x:expect>
+    </x:scenario>
+</x:description>
+```
+
+Run the test:
+```bash
+xspec.sh greeting-test.xspec
+```
+
+## Available Versions
+
+This plugin supports all XSpec versions available on GitHub releases, including:
+
+- **Latest**: 3.3.2 (recommended)
+- **Previous versions**: 3.3.1, 3.3.0, 3.2.0, 3.1.4, 3.1.3, etc.
+- **Legacy versions**: 2.x series and older
+
+List all available versions:
+```bash
+mise ls-remote xspec
+```
+
+## Compatibility
+
+| XSpec Version | Saxon Version | XMLResolver | Java |
+|---------------|---------------|-------------|------|
+| 3.x           | Saxon HE 12.9 | 5.2.2       | 8+   |
+| 2.x           | Saxon HE 9.9  | -           | 8+   |
+
+## Development
 
 ### Local Testing
 
-1. Link your plugin for development:
+1. Clone this repository:
 ```bash
-mise plugin link --force <TOOL> .
+git clone https://github.com/kludge-works/mise-xspec.git
+cd mise-xspec
 ```
 
-2. Run tests:
+2. Link the plugin for development:
+```bash
+mise plugin link --force xspec .
+```
+
+3. Run the test suite:
 ```bash
 mise run test
 ```
 
-3. Run linting:
+4. Run linting:
 ```bash
 mise run lint
 ```
 
-4. Run full CI suite:
-```bash
-mise run ci
-```
-
 ### Code Quality
 
-This template uses [hk](https://hk.jdx.dev) for modern linting and pre-commit hooks:
+This plugin uses [hk](https://hk.jdx.dev) for modern linting and pre-commit hooks:
 
 - **Automatic formatting**: `stylua` formats Lua code
-- **Static analysis**: `luacheck` catches Lua issues
+- **Static analysis**: `luacheck` catches Lua issues  
 - **GitHub Actions linting**: `actionlint` validates workflows
 - **Pre-commit hooks**: Runs all checks automatically on git commit
 
-Manual commands:
-```bash
-hk check      # Run all linters (same as mise run lint)
-hk fix        # Run linters and auto-fix issues
-```
-
 ### Debugging
 
-Enable debug output:
+Enable debug output to troubleshoot issues:
 ```bash
-MISE_DEBUG=1 mise install <TOOL>@latest
+MISE_DEBUG=1 mise install xspec@3.3.2
 ```
 
-## Files
+## Architecture
 
-- `metadata.lua` – Plugin metadata and configuration
-- `hooks/available.lua` – Returns available versions from upstream
-- `hooks/pre_install.lua` – Returns artifact URL for a given version
-- `hooks/post_install.lua` – Post-installation setup (permissions, moving files)
-- `hooks/env_keys.lua` – Environment variables to export (PATH, etc.)
-- `.github/workflows/ci.yml` – GitHub Actions CI/CD pipeline
-- `mise.toml` – Development tools and configuration
-- `mise-tasks/` – Task scripts for testing
-- `hk.pkl` – Modern linting and pre-commit hook configuration
-- `.luacheckrc` – Lua linting configuration
-- `stylua.toml` – Lua formatting configuration
+### Plugin Files
 
-## Common Patterns
+- `metadata.lua` – Plugin metadata (name, description, version)
+- `hooks/available.lua` – Fetches available XSpec versions from GitHub releases API
+- `hooks/pre_install.lua` – Provides download URLs for XSpec archives
+- `hooks/post_install.lua` – Downloads Saxon HE and XMLResolver dependencies
+- `hooks/env_keys.lua` – Configures environment variables (XSPEC_HOME, SAXON_CP, etc.)
+- `mise-tasks/test` – Integration test suite
 
-### Platform Detection
-```lua
-local function get_platform()
-    -- RUNTIME object is provided by mise/vfox
-    -- RUNTIME.osType: "Windows", "Linux", "Darwin"
-    -- RUNTIME.archType: "amd64", "386", "arm64", etc.
+### Dependency Management
 
-    local os_name = RUNTIME.osType:lower()
-    local arch = RUNTIME.archType
+The plugin automatically manages XSpec's Java dependencies:
 
-    -- Map to your tool's platform naming convention
-    local platform_map = {
-        ["darwin"] = {
-            ["amd64"] = "darwin-amd64",
-            ["arm64"] = "darwin-arm64",
-        },
-        ["linux"] = {
-            ["amd64"] = "linux-amd64",
-            ["arm64"] = "linux-arm64",
-        },
-        ["windows"] = {
-            ["amd64"] = "windows-amd64",
-            ["386"] = "windows-386",
-        }
-    }
+1. **Saxon HE** - Downloads the appropriate Saxon version for the XSpec version
+2. **XMLResolver** - Downloads XMLResolver 5.2.2 for Saxon 12+ compatibility
+3. **Classpath Configuration** - Sets up `SAXON_CP` with both JAR files
 
-    local os_map = platform_map[os_name]
-    if os_map then
-        return os_map[arch] or "linux-amd64"
-    end
-    return "linux-amd64"  -- fallback
-end
+## Troubleshooting
+
+### Java Not Found
+```bash
+# Install Java using mise
+mise use java@latest
+
+# Or check if Java is available
+java -version
 ```
 
-### Checksum Verification
-```lua
--- In pre_install.lua, return sha256
-return {
-    version = version,
-    url = url,
-    sha256 = "abc123...",  -- Optional but recommended
-}
+### Permission Issues
+```bash
+# Ensure XSpec scripts are executable
+chmod +x ~/.local/share/mise/installs/xspec/*/bin/xspec.sh
 ```
 
-### Error Handling
-```lua
-if err ~= nil then
-    error("Failed to fetch versions: " .. err)
-end
+### Saxon Classpath Issues
+The plugin automatically configures the Saxon classpath. If you encounter issues:
+```bash
+# Check environment variables
+mise env | grep SAXON
 
-if resp.status_code ~= 200 then
-    error("API returned status " .. resp.status_code)
-end
+# Should show both Saxon and XMLResolver JARs
+echo $SAXON_CP
 ```
 
-## Documentation
+## Contributing
 
-Refer to the mise docs for detailed information:
+1. Fork this repository
+2. Create a feature branch: `git checkout -b feature/improvement`
+3. Make your changes and add tests
+4. Run the test suite: `mise run test`
+5. Submit a pull request
 
-- [Tool plugin development](https://mise.jdx.dev/tool-plugin-development.html) - Complete guide to plugin development
-- [Lua modules reference](https://mise.jdx.dev/plugin-lua-modules.html) - Available Lua modules and functions
-- [Plugin publishing](https://mise.jdx.dev/plugin-publishing.html) - How to publish your plugin
-- [mise-plugins organization](https://github.com/mise-plugins) - Community plugins repository
+## Related Tools
 
-## Publishing
-
-1. Ensure all tests pass: `mise run ci`
-2. Create a GitHub repository for your plugin
-3. Push your code
-4. (Optional) Request to transfer to [mise-plugins](https://github.com/mise-plugins) organization
-5. Add to the [mise registry](https://github.com/jdx/mise/blob/main/registry.toml) via PR
+- [XSpec](https://github.com/xspec/xspec) - The XSpec testing framework
+- [Saxon](https://www.saxonica.com/html/welcome/welcome.html) - XSLT/XQuery processor
+- [mise](https://mise.jdx.dev/) - Development environment manager
 
 ## License
 
